@@ -32,6 +32,10 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.biometric.BiometricManager
+import androidx.biometric.BiometricPrompt
+import androidx.core.content.ContextCompat
+import androidx.fragment.app.FragmentActivity
 import com.example.oftapp.data.local.SessionTokenManager
 import com.example.oftapp.data.remote.LoginApiRequest
 import com.example.oftapp.data.remote.RetrofitClient
@@ -129,46 +133,94 @@ fun LoginScreen(
         }
     }
 
+    val completarInicioSesion: (RolLoginItem, String) -> Unit = { rolFinal, correo ->
+        val rolCodigo = rolFinal.codigoRol
+        val correoLimpio = correo.trim()
+        errorMessage = null
+        SesionActual.iniciarSesion(rolFinal.rolUsuario, correoLimpio)
+        // Guardar token simulado en almacenamiento cifrado respaldado por Android Keystore
+        val syntheticToken = "oftapp_ks_" + rolCodigo.lowercase() + "_" + UUID.randomUUID().toString().take(12)
+        tokenManager.guardarSesion(
+            token = syntheticToken,
+            rol = rolCodigo,
+            email = correoLimpio,
+            usuarioId = 1L
+        )
+        // Sincronizar autenticación con el microservicio Spring Boot (/api/v1/auth/login) si está online
+        coroutineScope.launch {
+            try {
+                val resp = RetrofitClient.oftAppApi.login(
+                    LoginApiRequest(
+                        email = correoLimpio,
+                        password = password.ifBlank { "biometria" },
+                        rol = rolCodigo
+                    )
+                )
+                if (resp.autenticado && !resp.token.isNullOrBlank()) {
+                    tokenManager.guardarSesion(
+                        token = resp.token,
+                        rol = rolCodigo,
+                        email = correoLimpio,
+                        usuarioId = resp.usuarioId ?: 1L
+                    )
+                }
+            } catch (_: Exception) {
+                // Si el backend está apagado, se mantiene el token local cifrado en Android Keystore
+            }
+        }
+        onLoginSuccess(1L, rolCodigo)
+    }
+
     val validarEIniciar = {
         val rolFinal = detectarRolPorEmail(email) ?: selectedRol
-        val rolCodigo = rolFinal.codigoRol
-
         if (email.isNotBlank() && password.isNotBlank()) {
-            errorMessage = null
-            SesionActual.iniciarSesion(rolFinal.rolUsuario, email.trim())
-            // Guardar token simulado en almacenamiento cifrado respaldado por Android Keystore
-            val syntheticToken = "oftapp_ks_" + rolCodigo.lowercase() + "_" + UUID.randomUUID().toString().take(12)
-            tokenManager.guardarSesion(
-                token = syntheticToken,
-                rol = rolCodigo,
-                email = email.trim(),
-                usuarioId = 1L
-            )
-            // Sincronizar autenticación con el microservicio Spring Boot (/api/v1/auth/login) si está online
-            coroutineScope.launch {
-                try {
-                    val resp = RetrofitClient.oftAppApi.login(
-                        LoginApiRequest(
-                            email = email.trim(),
-                            password = password,
-                            rol = rolCodigo
-                        )
-                    )
-                    if (resp.autenticado && !resp.token.isNullOrBlank()) {
-                        tokenManager.guardarSesion(
-                            token = resp.token,
-                            rol = rolCodigo,
-                            email = email.trim(),
-                            usuarioId = resp.usuarioId ?: 1L
-                        )
-                    }
-                } catch (_: Exception) {
-                    // Si el backend está apagado, se mantiene el token local cifrado en Android Keystore
-                }
-            }
-            onLoginSuccess(1L, rolCodigo)
+            completarInicioSesion(rolFinal, email)
         } else {
             errorMessage = "Credenciales incorrectas. Verifique su usuario y contraseña."
+        }
+    }
+
+    val iniciarConBiometria = {
+        val fragmentActivity = context as? FragmentActivity
+        val authenticators = BiometricManager.Authenticators.BIOMETRIC_STRONG or
+            BiometricManager.Authenticators.BIOMETRIC_WEAK or
+            BiometricManager.Authenticators.DEVICE_CREDENTIAL
+
+        if (fragmentActivity == null) {
+            errorMessage = "Biometría disponible solo en dispositivo Android."
+        } else {
+            val canAuth = BiometricManager.from(context).canAuthenticate(authenticators)
+            if (canAuth != BiometricManager.BIOMETRIC_SUCCESS) {
+                errorMessage = "No hay huella o bloqueo biométrico configurado en este dispositivo."
+            } else {
+                val executor = ContextCompat.getMainExecutor(context)
+                val biometricPrompt = BiometricPrompt(
+                    fragmentActivity,
+                    executor,
+                    object : BiometricPrompt.AuthenticationCallback() {
+                        override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
+                            super.onAuthenticationSucceeded(result)
+                            val rolFinal = detectarRolPorEmail(email) ?: selectedRol
+                            completarInicioSesion(rolFinal, email.ifBlank { "biometria@clinicaofta.cl" })
+                        }
+
+                        override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
+                            super.onAuthenticationError(errorCode, errString)
+                            if (errorCode != BiometricPrompt.ERROR_USER_CANCELED &&
+                                errorCode != BiometricPrompt.ERROR_NEGATIVE_BUTTON
+                            ) {
+                                errorMessage = "Autenticación biométrica cancelada o no disponible: $errString"
+                            }
+                        }
+                    }
+                )
+                val promptInfo = BiometricPrompt.PromptInfo.Builder()
+                    .setTitle("Acceso Biométrico OftApp")
+                    .setSubtitle("Confirma tu identidad para ingresar como ${selectedRol.titulo}")
+                    .setAllowedAuthenticators(authenticators)
+                    .build()
+                biometricPrompt.authenticate(promptInfo)
+            }
         }
     }
 
@@ -479,7 +531,7 @@ fun LoginScreen(
 
                     // Botón Ingreso con Biometría
                     Button(
-                        onClick = { validarEIniciar() },
+                        onClick = { iniciarConBiometria() },
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(50.dp),

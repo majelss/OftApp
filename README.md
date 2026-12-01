@@ -27,11 +27,20 @@ En operativos y clínicas oftalmológicas, los resultados diagnósticos (campime
 
 > **Asignatura:** DSY1105 Desarrollo de Aplicaciones Móviles — **Duoc UC Sede Puerto Montt**  
 > **Docente:** Marcelo Eduardo Crisóstomo Carrasco  
-> **Evaluaciones Cubiertas:** Evaluación Parcial 4 (Entrega de Encargo) y Evaluación Parcial 5 (Defensa Individual)
+> **Evaluaciones Cubiertas:** Evaluación Parcial 4, Evaluación Parcial 5 y **Evaluación Final Transversal (EFT)**
 
 ---
 
-## 3. Matriz de Cumplimiento de Rúbrica (EP4 y EP5)
+## 3. Mejoras Aplicadas desde la Evaluación 3 (EFT)
+
+- **Navegación por Rol Aislada y Menús Drawer:** Cada rol (**Paciente**, **Médico**, **Tecnólogo Médico**, **Administrador**) cuenta con su propio `ModalNavigationDrawer`, barra inferior dedicada y flujo protegido en `navi.kt`.
+- **Accesibilidad Visual WCAG 2.2 AA:** Controles globales **`A-` / `A+`** en la barra superior (`AccessibilityPreferences` + `LocalDensity`) que escalan toda la app respetando la configuración del sistema, etiquetas semánticas para **TalkBack**, áreas táctiles `≥ 48.dp` y estados con icono + texto (sin depender solo del color).
+- **Notificaciones Locales con Deep Link:** `OftAppNotificationHelper` (`POST_NOTIFICATIONS` + `NotificationCompat`) emite alertas al publicar/enviar resultados médicos y al tocar la notificación navega directamente a `DETALLE_EXAMEN`.
+- **Recursos Nativos Integrados:** Notificaciones locales (`NotificationManager`), selector de archivos/galería (`ActivityResultContracts.GetContent`), estado de conectividad (`ACCESS_NETWORK_STATE`) y renderizado PDF nativo (`PdfRenderer`).
+
+---
+
+## 4. Matriz de Cumplimiento de Rúbrica (EP4, EP5 y EFT)
 
 | Requisito / Indicador | Implementación Verificable en `OftApp` |
 | :--- | :--- |

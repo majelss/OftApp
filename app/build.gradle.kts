@@ -69,6 +69,11 @@ android {
     buildFeatures {
         compose = true
     }
+    testOptions {
+        unitTests.all {
+            it.jvmArgs("-Dnet.bytebuddy.experimental=true")
+        }
+    }
 }
 
 dependencies {
@@ -112,6 +117,10 @@ dependencies {
 
     // Coil para carga de imágenes clínicas sintéticas con zoom
     implementation("io.coil-kt:coil-compose:2.7.0")
+
+    // Autenticación biométrica real (huella digital / credencial del dispositivo)
+    implementation("androidx.biometric:biometric:1.1.0")
+    implementation("androidx.fragment:fragment-ktx:1.8.5")
 }
 
 // Reporte de Cobertura JaCoCo (>90% sobre ViewModel y Repository - Anexo Técnico D)

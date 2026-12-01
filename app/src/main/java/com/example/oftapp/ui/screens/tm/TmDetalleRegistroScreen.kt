@@ -17,9 +17,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.oftapp.data.local.OftAppNotificationHelper
 import com.example.oftapp.model.TmRegistroExamen
 import com.example.oftapp.model.TmEstadoExamen
 import com.example.oftapp.ui.components.OftAppUnifiedTopBar
@@ -35,6 +37,7 @@ fun TmDetalleRegistroScreen(
     val cardBg = Color(0xFFFFFFFF)
     val primaryColor = Color(0xFF006385)
     val secondaryColor = Color(0xFF006970)
+    val context = LocalContext.current
 
     var showConfirmDialog by remember { mutableStateOf(false) }
     var estadoEnvio by remember { mutableStateOf("Pendiente") } // "Pendiente", "Enviando", "Enviado"
@@ -520,6 +523,12 @@ fun TmDetalleRegistroScreen(
                         onClick = {
                             estadoEnvio = "Enviado"
                             showConfirmDialog = false
+                            OftAppNotificationHelper.mostrarNotificacionResultado(
+                                context = context,
+                                examenId = examen?.id ?: "EXAM-2026-001",
+                                titulo = "Examen enviado a revisión médica",
+                                mensaje = "El registro técnico fue bloqueado y está disponible para el oftalmólogo."
+                            )
                         },
                         colors = ButtonDefaults.buttonColors(containerColor = primaryColor),
                         shape = RoundedCornerShape(8.dp)

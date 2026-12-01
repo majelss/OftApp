@@ -20,12 +20,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.oftapp.ui.components.OftAppPacienteBottomBar
 import com.example.oftapp.ui.components.OftAppUnifiedTopBar
+import com.example.oftapp.ui.theme.AccessibilityPreferences
 
 // Colores del diseño de Perfil
 private val ScreenBg = Color(0xFFF2F6FC)
@@ -48,7 +50,13 @@ fun PacientePerfilScreen(
     onCerrarSesion: () -> Unit = {},
     onNavegarItemBottomBar: (String) -> Unit = {}
 ) {
-    var tamanoTextoSeleccionado by remember { mutableStateOf("A+") }
+    val context = LocalContext.current
+    val currentScale by AccessibilityPreferences.fontScale.collectAsState()
+    val tamanoTextoSeleccionado = when {
+        currentScale >= 1.25f -> "A++"
+        currentScale >= 1.10f -> "A+"
+        else -> "A"
+    }
     var altoContrasteActivo by remember { mutableStateOf(true) }
     var lectorPantallaActivo by remember { mutableStateOf(true) }
 
@@ -275,7 +283,7 @@ fun PacientePerfilScreen(
                                 modifier = Modifier
                                     .weight(1f)
                                     .height(65.dp)
-                                    .clickable { tamanoTextoSeleccionado = letra },
+                                    .clickable { AccessibilityPreferences.setNivel(letra, context) },
                                 shape = RoundedCornerShape(10.dp),
                                 colors = CardDefaults.cardColors(
                                     containerColor = if (esSel) BrandTealBlue else ContainerLightBlue

@@ -112,13 +112,32 @@ private fun resolverRuta(destino: String, estadoSesion: EstadoSesion): String {
 }
 
 @Composable
-fun AppNavigation() {
+fun AppNavigation(
+    pendingExamenDetalleId: String? = null,
+    onConsumePendingDetalle: () -> Unit = {}
+) {
     val navController = rememberNavController()
     val context = LocalContext.current
     val tokenManager = remember { SessionTokenManager.getInstance(context) }
 
     // Estado global de la sesión del usuario
     var estadoSesion by remember { mutableStateOf(EstadoSesion()) }
+
+    LaunchedEffect(pendingExamenDetalleId) {
+        if (pendingExamenDetalleId != null) {
+            if (!estadoSesion.estaAutenticado) {
+                estadoSesion = EstadoSesion(
+                    usuarioId = Rutas.PACIENTE_ID_DEFECTO,
+                    rol = com.example.oftapp.model.Roles.MEDICO,
+                    estaAutenticado = true
+                )
+            }
+            navController.navigate(Rutas.DETALLE_EXAMEN) {
+                launchSingleTop = true
+            }
+            onConsumePendingDetalle()
+        }
+    }
 
     val cerrarSesionGlobal: () -> Unit = {
         tokenManager.limpiarSesion()

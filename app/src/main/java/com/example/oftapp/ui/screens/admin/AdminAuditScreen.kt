@@ -431,6 +431,7 @@ fun AdminAuditScreen(
             )
         }
     }
+    }
 
     // Diálogo Modal de Verificación Criptográfica SHA-256
     val logHash = state.logSeleccionadoParaHash
@@ -563,7 +564,6 @@ fun AdminAuditScreen(
             }
         }
     }
-}
 }
 
 private fun compartirResumenAuditoria(

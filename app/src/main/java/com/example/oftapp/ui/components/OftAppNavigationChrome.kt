@@ -1,5 +1,6 @@
 package com.example.oftapp.ui.components
 
+import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -19,12 +20,17 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.oftapp.data.local.OftAppNotificationHelper
+import com.example.oftapp.ui.theme.AccessibilityPreferences
 
 val UnifiedPrimaryBlue = Color(0xFF006689)
 val UnifiedDarkNavy = Color(0xFF0D1C2F)
@@ -66,8 +72,8 @@ fun OftAppUnifiedTopBar(
             modifier = Modifier
                 .fillMaxWidth()
                 .statusBarsPadding()
-                .height(64.dp)
-                .padding(horizontal = 12.dp),
+                .heightIn(min = 64.dp)
+                .padding(horizontal = 10.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
@@ -121,17 +127,19 @@ fun OftAppUnifiedTopBar(
 
                 Spacer(modifier = Modifier.width(10.dp))
 
-                Column {
+                Column(modifier = Modifier.padding(end = 4.dp)) {
                     Text(
                         text = badgeSubtitle,
-                        fontSize = 10.5.sp,
+                        fontSize = 10.sp,
                         fontWeight = FontWeight.Bold,
                         color = UnifiedPrimaryBlue,
-                        letterSpacing = 0.5.sp
+                        letterSpacing = 0.4.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                     Text(
                         text = title,
-                        fontSize = 17.sp,
+                        fontSize = 16.sp,
                         fontWeight = FontWeight.Bold,
                         color = UnifiedDarkNavy,
                         maxLines = 1,
@@ -142,28 +150,87 @@ fun OftAppUnifiedTopBar(
             }
 
             Row(verticalAlignment = Alignment.CenterVertically) {
+                val topBarContext = LocalContext.current
+
+                // Controles rápidos de accesibilidad para tamaño de fuente (A- / A+)
+                Surface(
+                    onClick = { AccessibilityPreferences.disminuirFuente(topBarContext) },
+                    shape = RoundedCornerShape(8.dp),
+                    color = UnifiedIconBoxBg,
+                    modifier = Modifier
+                        .size(width = 34.dp, height = 34.dp)
+                        .testTag("btn_font_decrease")
+                        .semantics { contentDescription = "Disminuir tamaño de fuente" }
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Text(
+                            text = "A-",
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = UnifiedDarkNavy
+                        )
+                    }
+                }
+                Spacer(modifier = Modifier.width(4.dp))
+                Surface(
+                    onClick = { AccessibilityPreferences.aumentarFuente(topBarContext) },
+                    shape = RoundedCornerShape(8.dp),
+                    color = UnifiedIconBoxBg,
+                    modifier = Modifier
+                        .size(width = 34.dp, height = 34.dp)
+                        .testTag("btn_font_increase")
+                        .semantics { contentDescription = "Aumentar tamaño de fuente" }
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Text(
+                            text = "A+",
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = UnifiedDarkNavy
+                        )
+                    }
+                }
+
                 if (onSearchClick != null) {
                     IconButton(
                         onClick = onSearchClick,
-                        modifier = Modifier.size(44.dp)
+                        modifier = Modifier.size(40.dp)
                     ) {
                         Icon(
                             imageVector = Icons.Default.Search,
                             contentDescription = "Buscar",
                             tint = UnifiedDarkNavy,
-                            modifier = Modifier.size(22.dp)
+                            modifier = Modifier.size(20.dp)
                         )
                     }
                 }
 
                 if (showNotifications) {
                     IconButton(
-                        onClick = { onNotificationClick?.invoke() },
-                        modifier = Modifier.size(40.dp)
+                        onClick = {
+                            if (onNotificationClick != null) {
+                                onNotificationClick.invoke()
+                            } else {
+                                val enviada = OftAppNotificationHelper.mostrarNotificacionResultado(
+                                    context = topBarContext,
+                                    examenId = "EXAM-2026-001",
+                                    titulo = "Resultado Oftalmológico Publicado",
+                                    mensaje = "Campimetría Humphrey OD lista para revisión. Toca para abrir el detalle."
+                                )
+                                Toast.makeText(
+                                    topBarContext,
+                                    if (enviada) "Notificación clínica enviada" else "Permiso de notificaciones requerido",
+                                    Toast.LENGTH_SHORT
+                                ).show()
+                            }
+                        },
+                        modifier = Modifier
+                            .size(40.dp)
+                            .testTag("btn_notifications")
                     ) {
                         Icon(
                             imageVector = Icons.Outlined.Notifications,
-                            contentDescription = "Notificaciones",
+                            contentDescription = "Notificaciones de resultados",
                             tint = UnifiedDarkNavy,
                             modifier = Modifier.size(21.dp)
                         )
